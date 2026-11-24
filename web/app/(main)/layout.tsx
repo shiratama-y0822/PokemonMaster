@@ -16,10 +16,7 @@ const menuItems = [
   { label: "パーティ一覧", href: "/parties" },
 ];
 
-const homeItems = [
-  ...menuItems,
-  { label: "タイプ相性表", href: "/type-aisyou" },
-];
+const homeItems = menuItems;
 
 const homeColors = [
   "bg-sky-100",
@@ -47,21 +44,27 @@ export default function MainLayout({ children }: { children: ReactNode }) {
   const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
-    if (!isAuthenticatedPage) return;
-
     let cancelled = false;
 
     async function loadHome() {
       try {
         const result = await apiRequest<HomeResponse>("/home");
-        if (!cancelled) setHome(result);
+        if (!cancelled) {
+          setHome(result);
+          setHomeError("");
+        }
       } catch (error) {
         if (cancelled) return;
+
         if (error instanceof ApiError && error.status === 401) {
-          router.replace("/login");
+          setHome(null);
+          if (isAuthenticatedPage) router.replace("/login")
           return;
         }
-        setHomeError("ホーム情報を取得できませんでした。");
+
+        if (isAuthenticatedPage) {
+          setHomeError("ホーム情報を取得できませんでした。");
+        }
       }
     }
 
@@ -69,7 +72,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticatedPage, router]);
+  }, [pathname, isAuthenticatedPage, router]);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -105,20 +108,16 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         )}
 
         <div className="flex items-center gap-4">
-          {isAuthenticatedPage && home && (
-            <span>{home.nickname}さん</span>
-          )}
+          {home && <span>{home.nickname}さん</span>}
 
-          {!isHome && (
-            <Link
-              href="/type-aisyou"
-              className="rounded border px-4 py-2 hover:bg-slate-100"
-            >
-              タイプ相性表
-            </Link>
-          )}
+          <Link
+            href="/type-aisyou"
+            className="rounded border px-4 py-2 hover:bg-slate-100"
+          >
+            タイプ相性表
+          </Link>
 
-          {isHome && (
+          {home && (
             <button
               type="button"
               onClick={handleLogout}
@@ -139,22 +138,26 @@ export default function MainLayout({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  onNavigate={(event) => {
+                    if (item.href !== "/pokedex") return;
+
+                    event.preventDefault();
+                    if (pathname === item.href) {
+                      window.location.reload();
+                    } else {
+                      window.location.assign(item.href);
+                    }
+                  }}
                   aria-current={pathname === item.href ? "page" : undefined}
-                  className="block rounded px-3 py-2 hover:bg-slate-100"
+                  className={`block rounded px-3 py-2 ${pathname === item.href
+                    ? "bg-sky-100 font-bold text-sky-900"
+                    : "hover:bg-slate-100"
+                    }`}
                 >
                   {item.label}
                 </Link>
               ))}
             </nav>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="mt-6 w-full rounded border px-3 py-2 text-left hover:bg-slate-100"
-            >
-              ログアウト
-            </button>
           </aside>
         )}
 
@@ -163,10 +166,10 @@ export default function MainLayout({ children }: { children: ReactNode }) {
             homeError ? (
               <p role="alert">{homeError}</p>
             ) : home ? (
-              <div className="mx-auto max-w-xl">
+              <div className="mx-auto max-w-3xl">
                 <nav
                   aria-label="ホームメニュー"
-                  className="grid grid-cols-2 gap-5"
+                  className="grid grid-cols-1 gap-5 sm:grid-cols-3"
                 >
                   {homeItems.map((item, index) => (
                     <Link
