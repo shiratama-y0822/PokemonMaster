@@ -4,6 +4,7 @@ import { ApiError, apiRequest } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 const TYPE_NAMES = [
   "ノーマル", "くさ", "ほのお", "みず", "でんき", "むし",
@@ -28,12 +29,21 @@ export default function PokedexPage() {
     keyword: string;
     typeId: string;
   } | null>(null);
+  const [currentQuery, setCurrentQuery] = useState("");
   useEffect(() => {
     let active = true;
 
-    apiRequest<Pokemon[]>("/pokedex")
+    const query = window.location.search.slice(1);
+    const params = new URLSearchParams(query);
+    const keyword = params.get("pokemonId") ?? params.get("name") ?? "";
+    const typeId = params.get("typeId") ?? "";
+
+    apiRequest<Pokemon[]>(query ? `/pokedex?${query}` : "/pokedex")
       .then((result) => {
-        if (active) setPokemon(result ?? []);
+        if (!active) return;
+        setPokemon(result ?? []);
+        setCurrentQuery(query);
+        setSearchConditions(keyword || typeId ? { keyword, typeId } : null);
       })
       .catch((cause) => {
         if (!active) return;
@@ -77,6 +87,8 @@ export default function PokedexPage() {
     try {
       const result = await apiRequest<Pokemon[]>(path);
       setPokemon(result ?? []);
+      setCurrentQuery(query);
+      window.history.replaceState(null, "", path);
       setSearchConditions(keyword || typeId ? { keyword, typeId } : null);
       setError("");
       dialogRef.current?.close();
@@ -163,14 +175,19 @@ export default function PokedexPage() {
       {pokemon && pokemon.length > 0 && (
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {pokemon.map((item) => (
-            <div key={item.pokemonId} className="rounded border bg-white p-4 text-center">
-              <Image
-                src={item.image}
-                alt={item.name}
-                width={120}
-                height={120}
-                className="mx-auto h-28 w-28 object-contain"
-              />
+            <div
+              key={item.pokemonId}
+              className="rounded border bg-white p-4 text-center"
+            >
+              <Link href={`/pokedex/${item.pokemonId}${currentQuery ? `?${currentQuery}` : ""}`}>
+                <Image
+                  src={item.image}
+                  alt={item.name}
+                  width={120}
+                  height={120}
+                  className="mx-auto h-28 w-28 object-contain"
+                />
+              </Link>
               <p className="mt-2 font-medium">{item.name}</p>
             </div>
           ))}
