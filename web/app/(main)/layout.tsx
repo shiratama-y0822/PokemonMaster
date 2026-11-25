@@ -52,6 +52,10 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         if (!cancelled) {
           setHome(result);
           setHomeError("");
+
+          if (pathname === "/login" && result) {
+            router.replace("/home");
+          }
         }
       } catch (error) {
         if (cancelled) return;
