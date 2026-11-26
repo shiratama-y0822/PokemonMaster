@@ -41,7 +41,7 @@ public class PartiesController {
       @Valid @RequestBody PartiesPostRequest request) {
 
     PartiesListResponse response = partyService.addMemberToParty(
-        jwt.getSubject(), partyId, request.boxId());
+        jwt.getSubject(), partyId, request.boxId(), request.position());
 
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }

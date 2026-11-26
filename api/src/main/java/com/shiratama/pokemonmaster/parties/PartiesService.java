@@ -33,7 +33,7 @@ public class PartiesService {
 
   @Transactional
   public PartiesListResponse addMemberToParty(
-      String userId, Integer partyId, Integer boxId) {
+      String userId, Integer partyId, Integer boxId, Integer position) {
 
     Party party = partiesRepository.findById(partyId)
         .filter(found -> found.getUserId().equals(userId))
@@ -49,7 +49,6 @@ public class PartiesService {
           HttpStatus.CONFLICT, "このボックスは既にパーティに登録されています。");
     }
 
-    int position = party.addMemberToFirstEmptyPosition(box);
     if (position == 0) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "パーティに空き枠がありません。");

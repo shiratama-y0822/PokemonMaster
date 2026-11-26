@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError, apiRequest } from "@/lib/api";
+import { menuItems, routes } from "@/lib/navigation";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -9,12 +10,6 @@ type HomeResponse = {
   nickname: string;
   pokemonCaught: number;
 };
-
-const menuItems = [
-  { label: "ポケモン図鑑", href: "/pokedex" },
-  { label: "ポケモンボックス", href: "/boxes" },
-  { label: "パーティ一覧", href: "/parties" },
-];
 
 const homeItems = menuItems;
 
@@ -28,14 +23,15 @@ const homeColors = [
 export default function MainLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const isHome = pathname === "/home";
-  const isAuthenticatedPage = ![
-    "/",
-    "/register",
-    "/login",
-    "/login-failed",
-    "/type-aisyou",
-  ].includes(pathname);
+  const isHome = pathname === routes.home;
+  const publicPaths: string[] = [
+    routes.root,
+    routes.register,
+    routes.login,
+    routes.loginFailed,
+    routes.typeAisyou,
+  ];
+  const isAuthenticatedPage = !publicPaths.includes(pathname);
   const showSidebar = isAuthenticatedPage && !isHome;
 
   const [home, setHome] = useState<HomeResponse | null>(null);
@@ -53,8 +49,8 @@ export default function MainLayout({ children }: { children: ReactNode }) {
           setHome(result);
           setHomeError("");
 
-          if (pathname === "/login" && result) {
-            router.replace("/home");
+          if (pathname === routes.login) {
+            router.replace(routes.home);
           }
         }
       } catch (error) {
@@ -62,7 +58,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
 
         if (error instanceof ApiError && error.status === 401) {
           setHome(null);
-          if (isAuthenticatedPage) router.replace("/login")
+          if (isAuthenticatedPage) router.replace(routes.login)
           return;
         }
 
@@ -87,11 +83,11 @@ export default function MainLayout({ children }: { children: ReactNode }) {
     try {
       await apiRequest<null>("/logout", { method: "POST" });
       setHome(null);
-      router.replace("/login");
+      router.replace(routes.login);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setHome(null);
-        router.replace("/login");
+        router.replace(routes.login);
         return;
       }
       setLogoutError("ログアウトに失敗しました。もう一度お試しください。");
@@ -104,7 +100,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="flex h-16 items-center justify-between border-b bg-white px-6">
         {isAuthenticatedPage ? (
-          <Link href="/home" className="text-xl font-bold">
+          <Link href={routes.home} className="text-xl font-bold">
             Pokemon Master
           </Link>
         ) : (
@@ -115,7 +111,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
           {home && <span>{home.nickname}さん</span>}
 
           <Link
-            href="/type-aisyou"
+            href={routes.typeAisyou}
             className="rounded border px-4 py-2 hover:bg-slate-100"
           >
             タイプ相性表
@@ -143,7 +139,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
                   key={item.href}
                   href={item.href}
                   onNavigate={(event) => {
-                    if (item.href !== "/pokedex") return;
+                    if (item.href !== routes.pokedex) return;
 
                     event.preventDefault();
                     if (pathname === item.href) {
