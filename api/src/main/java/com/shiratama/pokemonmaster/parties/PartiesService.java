@@ -49,10 +49,17 @@ public class PartiesService {
           HttpStatus.CONFLICT, "このボックスは既にパーティに登録されています。");
     }
 
-    if (position == 0) {
+    if (position == null || position < 1 || position > 6) {
       throw new ResponseStatusException(
-          HttpStatus.CONFLICT, "パーティに空き枠がありません。");
+          HttpStatus.BAD_REQUEST, "位置は1〜6で指定してください。");
     }
+
+    if (party.getMemberAtPosition(position) != null) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "指定位置は既に登録されています。");
+    }
+
+    party.replaceMemberAtPosition(position, box);
 
     return toResponse(party);
   }
@@ -82,11 +89,26 @@ public class PartiesService {
     }
 
     Pokemon pokemon = box.getPokemon();
+
+    String displayName = box.getNickname();
+    if (displayName == null || displayName.isBlank()) {
+      displayName = pokemon.getName();
+    }
+
+    List<Integer> typeIds = new ArrayList<>();
+    typeIds.add(pokemon.getType1Id());
+
+    if (pokemon.getType2Id() != null) {
+      typeIds.add(pokemon.getType2Id());
+    }
+
     members.add(new PartiesListResponse.Member(
         box.getBoxId(),
         position,
         pokemon.getName(),
-        "/image/" + pokemon.getPokemonId() + ".png"));
+        displayName,
+        "/image/" + pokemon.getPokemonId() + ".png",
+        typeIds));
   }
 
   @Transactional

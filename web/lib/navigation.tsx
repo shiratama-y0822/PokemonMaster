@@ -6,6 +6,11 @@ export const routes = {
   boxEdit: (boxId: number) => `/boxes/form?boxId=${boxId}`,
   boxDetail: (boxId: number) => `/boxes/${boxId}`,
   parties: "/parties",
+  partyBoxSelect: (
+    partyId: number,
+    position: number,
+    mode: "add" | "change",
+  ) => `/boxes?partyId=${partyId}&position=${position}&mode=${mode}`,
   login: "/login",
   typeAisyou: "/type-aisyou",
   root: "/",

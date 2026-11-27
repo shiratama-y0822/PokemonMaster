@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ApiError, apiRequest } from "@/lib/api";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { routes } from "@/lib/navigation";
@@ -21,6 +21,14 @@ type BoxItem = {
 
 export default function BoxPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const partyId = searchParams.get("partyId");
+  const position = searchParams.get("position");
+  const mode = searchParams.get("mode");
+  const isPartyAddMode =
+    mode === "add" &&
+    partyId !== null &&
+    position !== null;
   const [boxes, setBoxes] = useState<BoxItem[] | null>(null);
   const [error, setError] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);

@@ -11,6 +11,8 @@ public record PartiesListResponse(
       Integer boxId,
       int position,
       String pokemonName,
-      String image) {
+      String displayName,
+      String image,
+      List<Integer> typeIds) {
   }
 }
