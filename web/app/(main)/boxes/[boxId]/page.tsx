@@ -28,6 +28,17 @@ type BoxDetail = {
   };
 };
 
+type PartyMember = {
+  boxId: number;
+  position: number;
+};
+
+type PartySummary = {
+  partyId: number;
+  partyName: string;
+  members: PartyMember[];
+};
+
 type Weakness = {
   attackTypeId: number;
   multiplier: number;
@@ -57,6 +68,11 @@ function BoxDetailContent() {
   const [weaknessError, setWeaknessError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [parties, setParties] = useState<PartySummary[] | null>(null);
+  const [selectedPartyId, setSelectedPartyId] = useState("");
+  const [selectedPosition, setSelectedPosition] = useState("");
+  const [partyAdding, setPartyAdding] = useState(false);
+  const [partyAddError, setPartyAddError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -78,6 +94,105 @@ function BoxDetailContent() {
       active = false;
     };
   }, [boxId, router]);
+
+  useEffect(() => {
+    let active = true;
+
+    apiRequest<PartySummary[]>("/parties")
+      .then((result) => {
+        if (active) {
+          setParties(result ?? []);
+        }
+      })
+      .catch((cause) => {
+        if (!active) return;
+
+        if (cause instanceof ApiError && cause.status === 401) {
+          router.replace(routes.login);
+          return;
+        }
+
+        setPartyAddError("パーティ一覧を取得できませんでした。");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function handlePartyAdd() {
+    if (
+      !box ||
+      !parties ||
+      !selectedPartyId ||
+      !selectedPosition ||
+      partyAdding
+    ) {
+      return;
+    }
+
+    const partyId = Number(selectedPartyId);
+    const position = Number(selectedPosition);
+    const party = parties.find((item) => item.partyId === partyId);
+
+    if (!party) return;
+
+    if (party.members.some((member) => member.boxId === box.boxId)) {
+      setPartyAddError(
+        "このポケモンは、すでに選択したパーティに登録されています。",
+      );
+      return;
+    }
+
+    if (party.members.some((member) => member.position === position)) {
+      setPartyAddError(
+        "選択した位置には、すでにポケモンが登録されています。",
+      );
+      return;
+    }
+
+    setPartyAdding(true);
+    setPartyAddError("");
+
+    try {
+      await apiRequest(`/parties/${partyId}/members`, {
+        method: "POST",
+        body: JSON.stringify({
+          boxId: box.boxId,
+          position,
+        }),
+      });
+
+      setParties((current) =>
+        current?.map((item) =>
+          item.partyId === partyId
+            ? {
+              ...item,
+              members: [
+                ...item.members,
+                {
+                  boxId: box.boxId,
+                  position,
+                },
+              ],
+            }
+            : item,
+        ) ?? null,
+      );
+
+      setSelectedPartyId("");
+      setSelectedPosition("");
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        router.replace(routes.login);
+        return;
+      }
+
+      setPartyAddError("パーティへの追加に失敗しました。");
+    } finally {
+      setPartyAdding(false);
+    }
+  }
 
   async function showWeaknesses() {
     if (!box) return;
@@ -136,6 +251,10 @@ function BoxDetailContent() {
     ["とくぼう", box.baseStats.specialDefense],
     ["すばやさ", box.baseStats.speed],
   ] as const;
+
+  const selectedParty = parties?.find(
+    (party) => party.partyId === Number(selectedPartyId),
+  );
 
   return (
     <section className="mx-auto max-w-5xl space-y-6">
@@ -250,6 +369,112 @@ function BoxDetailContent() {
               </div>
             );
           })}
+        </div>
+
+        {partyAddError && (
+          <p role="alert" className="text-red-600">
+            {partyAddError}
+          </p>
+        )}
+
+        <div className="space-y-3 rounded border bg-white p-6">
+          <h2 className="text-xl font-bold">
+            パーティに追加
+          </h2>
+
+          {parties === null ? (
+            <p>パーティ一覧を読み込み中...</p>
+          ) : (
+            <>
+              <label className="block">
+                <span className="mb-1 block font-medium">
+                  パーティ
+                </span>
+
+                <select
+                  value={selectedPartyId}
+                  onChange={(event) => {
+                    setSelectedPartyId(event.target.value);
+                    setSelectedPosition("");
+                    setPartyAddError("");
+                  }}
+                  className="w-full rounded border p-2"
+                >
+                  <option value="">パーティを選択</option>
+
+                  {parties.map((party) => {
+                    const alreadyAdded = party.members.some(
+                      (member) => member.boxId === box.boxId,
+                    );
+                    const full = party.members.length >= 6;
+
+                    return (
+                      <option
+                        key={party.partyId}
+                        value={party.partyId}
+                        disabled={alreadyAdded || full}
+                      >
+                        {party.partyName}
+                        {alreadyAdded
+                          ? "（登録済み）"
+                          : full
+                            ? "（満員）"
+                            : ""}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="mb-1 block font-medium">
+                  登録位置
+                </span>
+
+                <select
+                  value={selectedPosition}
+                  onChange={(event) =>
+                    setSelectedPosition(event.target.value)
+                  }
+                  disabled={!selectedParty}
+                  className="w-full rounded border p-2"
+                >
+                  <option value="">位置を選択</option>
+
+                  {Array.from({ length: 6 }, (_, index) => {
+                    const position = index + 1;
+                    const occupied = selectedParty?.members.some(
+                      (member) => member.position === position,
+                    );
+
+                    return (
+                      <option
+                        key={position}
+                        value={position}
+                        disabled={occupied}
+                      >
+                        位置{position}
+                        {occupied ? "（登録済み）" : ""}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => void handlePartyAdd()}
+                disabled={
+                  partyAdding ||
+                  !selectedPartyId ||
+                  !selectedPosition
+                }
+                className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
+              >
+                {partyAdding ? "追加中..." : "パーティに追加"}
+              </button>
+            </>
+          )}
         </div>
       </div>
 

@@ -32,6 +32,23 @@ public class PartiesService {
   }
 
   @Transactional
+  public PartiesListResponse renameParty(
+      String userId,
+      Integer partyId,
+      String partyName) {
+
+    Party party = partiesRepository.findById(partyId)
+        .filter(found -> found.getUserId().equals(userId))
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND,
+            "指定されたパーティが見つかりません。"));
+
+    party.rename(partyName);
+
+    return toResponse(party);
+  }
+
+  @Transactional
   public PartiesListResponse addMemberToParty(
       String userId, Integer partyId, Integer boxId, Integer position) {
 

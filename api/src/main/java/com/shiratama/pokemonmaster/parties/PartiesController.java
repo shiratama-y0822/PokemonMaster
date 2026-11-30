@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.shiratama.pokemonmaster.dto.PartiesListResponse;
+import com.shiratama.pokemonmaster.dto.PartiesNamePutRequest;
 import com.shiratama.pokemonmaster.dto.PartiesPostRequest;
 import com.shiratama.pokemonmaster.dto.PartiesPutRequest;
 
@@ -32,6 +33,18 @@ public class PartiesController {
   @GetMapping
   public List<PartiesListResponse> list(@AuthenticationPrincipal Jwt jwt) {
     return partyService.findAllByUserId(jwt.getSubject());
+  }
+
+  @PutMapping("/{partyId}")
+  public PartiesListResponse renameParty(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable Integer partyId,
+      @Valid @RequestBody PartiesNamePutRequest request) {
+
+    return partyService.renameParty(
+        jwt.getSubject(),
+        partyId,
+        request.partyName());
   }
 
   @PostMapping("/{partyId}/members")

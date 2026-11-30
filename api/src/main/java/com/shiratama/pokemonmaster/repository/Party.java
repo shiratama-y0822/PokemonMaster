@@ -53,6 +53,10 @@ public class Party {
   @JoinColumn(name = "position6")
   private Box position6;
 
+  public void rename(String partyName) {
+    this.partyName = partyName;
+  }
+
   public boolean containsBox(Integer boxId) {
     return (position1 != null && position1.getBoxId().equals(boxId))
         || (position2 != null && position2.getBoxId().equals(boxId))

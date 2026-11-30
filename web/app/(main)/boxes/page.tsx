@@ -26,7 +26,7 @@ export default function BoxPage() {
   const position = searchParams.get("position");
   const mode = searchParams.get("mode");
   const isPartyAddMode =
-    mode === "add" &&
+    (mode === "add" || mode === "change") &&
     partyId !== null &&
     position !== null;
   const [boxes, setBoxes] = useState<BoxItem[] | null>(null);
@@ -35,6 +35,7 @@ export default function BoxPage() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [searched, setSearched] = useState(false);
+  const [partyAdding, setPartyAdding] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -101,6 +102,52 @@ export default function BoxPage() {
     }
   }
 
+  async function handlePartyAdd(boxId: number) {
+    if (
+      !isPartyAddMode ||
+      partyId === null ||
+      position === null ||
+      partyAdding
+    ) {
+      return;
+    }
+
+    setPartyAdding(true);
+    setError("");
+
+    try {
+      const path =
+        mode === "change"
+          ? `/parties/${partyId}/members/${position}`
+          : `/parties/${partyId}/members`;
+
+      const method = mode === "change" ? "PUT" : "POST";
+
+      await apiRequest(path, {
+        method,
+        body: JSON.stringify({
+          boxId,
+          position: Number(position),
+        }),
+      });
+
+      router.push(routes.parties);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        router.replace(routes.login);
+        return;
+      }
+
+      setError(
+        cause instanceof ApiError && cause.status === 409
+          ? "指定した枠には、すでにポケモンが登録されています。"
+          : "パーティへの追加に失敗しました。",
+      );
+    } finally {
+      setPartyAdding(false);
+    }
+  }
+
   return (
     <section>
       <h1 className="text-2xl font-bold">ボックス</h1>
@@ -134,23 +181,43 @@ export default function BoxPage() {
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {boxes.map((item) => (
-            <Link
-              key={item.boxId}
-              href={routes.boxDetail(item.boxId)}
-              className="block rounded border bg-white p-4 text-center hover:bg-slate-100"
-            >
-              <Image
-                src={item.image}
-                alt={item.name}
-                width={120}
-                height={120}
-                className="mx-auto h-28 w-28 object-contain"
-              />
-              <p className="mt-2 font-medium">{item.name}</p>
-            </Link>
+            isPartyAddMode ? (
+              <button
+                key={item.boxId}
+                type="button"
+                disabled={partyAdding}
+                onClick={() => void handlePartyAdd(item.boxId)}
+                className="block w-full rounded border bg-white p-4 text-center hover:bg-slate-100 disabled:opacity-50"
+              >
+                <Image
+                  src={item.image}
+                  alt={item.name}
+                  width={120}
+                  height={120}
+                  className="mx-auto h-28 w-28 object-contain"
+                />
+                <p className="mt-2 font-medium">{item.name}</p>
+              </button>
+            ) : (
+              <Link
+                key={item.boxId}
+                href={routes.boxDetail(item.boxId)}
+                className="block rounded border bg-white p-4 text-center hover:bg-slate-100"
+              >
+                <Image
+                  src={item.image}
+                  alt={item.name}
+                  width={120}
+                  height={120}
+                  className="mx-auto h-28 w-28 object-contain"
+                />
+                <p className="mt-2 font-medium">{item.name}</p>
+              </Link>
+            )
           ))}
         </div>
-      )}
+      )
+      }
 
       <dialog
         ref={dialogRef}
@@ -226,6 +293,6 @@ export default function BoxPage() {
           </div>
         </form>
       </dialog>
-    </section>
+    </section >
   );
 }
