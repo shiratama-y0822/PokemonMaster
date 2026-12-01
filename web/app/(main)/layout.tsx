@@ -4,7 +4,8 @@ import { ApiError, apiRequest } from "@/lib/api";
 import { menuItems, routes } from "@/lib/navigation";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type HomeResponse = {
   nickname: string;
@@ -29,15 +30,17 @@ export default function MainLayout({ children }: { children: ReactNode }) {
     routes.register,
     routes.login,
     routes.loginFailed,
-    routes.typeAisyou,
   ];
   const isAuthenticatedPage = !publicPaths.includes(pathname);
   const showSidebar = isAuthenticatedPage && !isHome;
 
+  const [checkedPath, setCheckedPath] = useState<string | null>(null);
   const [home, setHome] = useState<HomeResponse | null>(null);
   const [homeError, setHomeError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+
+  const typeDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,6 +50,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         const result = await apiRequest<HomeResponse>("/home");
         if (!cancelled) {
           setHome(result);
+          setCheckedPath(pathname);
           setHomeError("");
 
           if (pathname === routes.login) {
@@ -55,9 +59,10 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         if (cancelled) return;
+        setHome(null);
+        setCheckedPath(null);
 
         if (error instanceof ApiError && error.status === 401) {
-          setHome(null);
           if (isAuthenticatedPage) router.replace(routes.login)
           return;
         }
@@ -96,6 +101,18 @@ export default function MainLayout({ children }: { children: ReactNode }) {
     }
   }
 
+  if (isAuthenticatedPage && (checkedPath !== pathname || !home)) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-8">
+        {homeError ? (
+          <p role="alert">{homeError}</p>
+        ) : (
+          <p>ログイン状態を確認中...</p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="flex h-16 items-center justify-between border-b bg-white px-6">
@@ -110,12 +127,13 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-4">
           {home && <span>{home.nickname}さん</span>}
 
-          <Link
-            href={routes.typeAisyou}
+          <button
+            type="button"
+            onClick={() => typeDialogRef.current?.showModal()}
             className="rounded border px-4 py-2 hover:bg-slate-100"
           >
             タイプ相性表
-          </Link>
+          </button>
 
           {home && (
             <button
@@ -201,6 +219,37 @@ export default function MainLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+
+      <dialog
+        ref={typeDialogRef}
+        aria-labelledby="type-relations-title"
+        className="m-auto max-h-[90dvh] w-[96vw] max-w-6xl overflow-y-auto rounded bg-white p-4 shadow-xl backdrop:bg-black/50"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h2 id="type-relations-title" className="text-xl font-bold">
+            タイプ相性表
+          </h2>
+          <button
+            type="button"
+            aria-label="タイプ相性表を閉じる"
+            onClick={() => typeDialogRef.current?.close()}
+            className="rounded border px-3 py-1"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <Image
+            src="/type-relations.svg"
+            alt="タイプ相性表。左が攻撃タイプ、上が防御タイプ。◎は効果ばつぐん、▲はいまひとつ、×は効果なし。"
+            width={1056}
+            height={1004}
+            unoptimized
+            className="block h-auto max-w-none"
+          />
+        </div>
+      </dialog>
     </div>
   );
 }

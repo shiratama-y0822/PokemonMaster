@@ -12,7 +12,6 @@ export const routes = {
     mode: "add" | "change",
   ) => `/boxes?partyId=${partyId}&position=${position}&mode=${mode}`,
   login: "/login",
-  typeAisyou: "/type-aisyou",
   root: "/",
   register: "/register",
   loginFailed: "/login-failed",
