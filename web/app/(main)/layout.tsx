@@ -246,7 +246,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
             width={1056}
             height={1004}
             unoptimized
-            className="block h-auto max-w-none"
+            className="block h-auto max-h-[calc(90dvh-6rem)] max-w-full"
           />
         </div>
       </dialog>
